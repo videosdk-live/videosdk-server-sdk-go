@@ -126,8 +126,8 @@ type SIPAuth struct {
 
 /* ============================== gateways ============================== */
 
-// SIPGateway is an inbound or outbound SIP gateway.
-type SIPGateway struct {
+// SIPTrunk is an inbound or outbound SIP trunk.
+type SIPTrunk struct {
 	ID                string             `json:"id"`
 	Name              string             `json:"name,omitempty"`
 	Address           string             `json:"address,omitempty"`
@@ -145,11 +145,11 @@ type SIPGateway struct {
 	EnableDtmf        *bool              `json:"enableDtmf,omitempty"`
 }
 
-// CreateInboundGatewayParams are the options for creating an inbound gateway.
-type CreateInboundGatewayParams struct {
+// CreateInboundTrunkParams are the options for creating an inbound trunk.
+type CreateInboundTrunkParams struct {
 	// Name is the display name. Required.
 	Name string `json:"name"`
-	// Numbers are the E.164 numbers handled by this gateway. Required, non-empty.
+	// Numbers are the E.164 numbers handled by this trunk. Required, non-empty.
 	Numbers []string `json:"numbers"`
 	Auth    *SIPAuth `json:"auth,omitempty"`
 	// AllowedAddresses are allowed source IPs/CIDRs.
@@ -166,8 +166,8 @@ type CreateInboundGatewayParams struct {
 	GeoRegion SIPRegion `json:"geoRegion,omitempty"`
 }
 
-// UpdateInboundGatewayParams are the options for updating an inbound gateway.
-type UpdateInboundGatewayParams struct {
+// UpdateInboundTrunkParams are the options for updating an inbound trunk.
+type UpdateInboundTrunkParams struct {
 	Name              *string            `json:"name,omitempty"`
 	Numbers           []string           `json:"numbers,omitempty"`
 	Auth              *SIPAuth           `json:"auth,omitempty"`
@@ -182,11 +182,11 @@ type UpdateInboundGatewayParams struct {
 	GeoRegion         SIPRegion          `json:"geoRegion,omitempty"`
 }
 
-// CreateOutboundGatewayParams are the options for creating an outbound gateway.
-type CreateOutboundGatewayParams struct {
+// CreateOutboundTrunkParams are the options for creating an outbound trunk.
+type CreateOutboundTrunkParams struct {
 	// Name is the display name. Required.
 	Name string `json:"name"`
-	// Numbers are the E.164 numbers for this gateway. Required, non-empty (the server rejects an outbound gateway without numbers).
+	// Numbers are the E.164 numbers for this trunk. Required, non-empty (the server rejects an outbound trunk without numbers).
 	Numbers []string `json:"numbers,omitempty"`
 	// Address is the SIP host (e.g. "sip.telnyx.com:5061"). Required for outbound.
 	Address string `json:"address"`
@@ -202,8 +202,8 @@ type CreateOutboundGatewayParams struct {
 	GeoRegion         SIPRegion          `json:"geoRegion,omitempty"`
 }
 
-// UpdateOutboundGatewayParams are the options for updating an outbound gateway.
-type UpdateOutboundGatewayParams struct {
+// UpdateOutboundTrunkParams are the options for updating an outbound trunk.
+type UpdateOutboundTrunkParams struct {
 	Name              *string            `json:"name,omitempty"`
 	Numbers           []string           `json:"numbers,omitempty"`
 	Address           *string            `json:"address,omitempty"`
@@ -220,80 +220,80 @@ type UpdateOutboundGatewayParams struct {
 	AllowedNumbers []string `json:"allowedNumbers,omitempty"`
 }
 
-// SIPGatewayListParams are the query parameters for listing gateways.
-type SIPGatewayListParams struct {
+// SIPTrunkListParams are the query parameters for listing trunks.
+type SIPTrunkListParams struct {
 	ListParams
-	// ID filters by gateway id.
+	// ID filters by trunk id.
 	ID *string
 	// Search is a case-insensitive search on name.
 	Search *string
 }
 
-func gatewayListQuery(params SIPGatewayListParams, page, perPage *int) url.Values {
+func trunkListQuery(params SIPTrunkListParams, page, perPage *int) url.Values {
 	return newQB().int("page", page).int("perPage", perPage).
 		str("id", params.ID).str("search", params.Search).values()
 }
 
-// InboundGatewaysResource manages inbound SIP gateways (endpoints that receive calls for a set of numbers).
-type InboundGatewaysResource struct{ client *Client }
+// InboundTrunkResource manages inbound SIP trunks (connections that receive calls for a set of numbers).
+type InboundTrunkResource struct{ client *Client }
 
-func (r *InboundGatewaysResource) Create(ctx context.Context, params CreateInboundGatewayParams, opts ...RequestOption) (*SIPGateway, error) {
-	return doJSONPtr[SIPGateway](ctx, r.client, http.MethodPost, "/v2/sip/inbound-gateways", &callOptions{body: params}, opts...)
+func (r *InboundTrunkResource) Create(ctx context.Context, params CreateInboundTrunkParams, opts ...RequestOption) (*SIPTrunk, error) {
+	return doJSONPtr[SIPTrunk](ctx, r.client, http.MethodPost, "/v2/sip/inbound-gateways", &callOptions{body: params}, opts...)
 }
 
-func (r *InboundGatewaysResource) List(ctx context.Context, params SIPGatewayListParams, opts ...RequestOption) (*Page[SIPGateway], error) {
-	return paginate[SIPGateway](ctx, func(ctx context.Context, page, perPage *int) (json.RawMessage, error) {
-		return r.client.API.Get(ctx, "/v2/sip/inbound-gateways", &RawRequest{Query: gatewayListQuery(params, page, perPage)}, opts...)
+func (r *InboundTrunkResource) List(ctx context.Context, params SIPTrunkListParams, opts ...RequestOption) (*Page[SIPTrunk], error) {
+	return paginate[SIPTrunk](ctx, func(ctx context.Context, page, perPage *int) (json.RawMessage, error) {
+		return r.client.API.Get(ctx, "/v2/sip/inbound-gateways", &RawRequest{Query: trunkListQuery(params, page, perPage)}, opts...)
 	}, params.ListParams, "data", nil)
 }
 
-func (r *InboundGatewaysResource) ListAutoPaging(ctx context.Context, params SIPGatewayListParams, opts ...RequestOption) iter.Seq2[SIPGateway, error] {
-	return autoPage(ctx, func() (*Page[SIPGateway], error) { return r.List(ctx, params, opts...) })
+func (r *InboundTrunkResource) ListAutoPaging(ctx context.Context, params SIPTrunkListParams, opts ...RequestOption) iter.Seq2[SIPTrunk, error] {
+	return autoPage(ctx, func() (*Page[SIPTrunk], error) { return r.List(ctx, params, opts...) })
 }
 
-func (r *InboundGatewaysResource) Get(ctx context.Context, gatewayID string, opts ...RequestOption) (*SIPGateway, error) {
-	return doJSONPtr[SIPGateway](ctx, r.client, http.MethodGet, "/v2/sip/inbound-gateways/"+url.PathEscape(gatewayID), nil, opts...)
+func (r *InboundTrunkResource) Get(ctx context.Context, trunkID string, opts ...RequestOption) (*SIPTrunk, error) {
+	return doJSONPtr[SIPTrunk](ctx, r.client, http.MethodGet, "/v2/sip/inbound-gateways/"+url.PathEscape(trunkID), nil, opts...)
 }
 
-// Update partially updates an inbound gateway. Omitted fields keep their current
+// Update partially updates an inbound trunk. Omitted fields keep their current
 // value, EXCEPT record, noiseCancellation, and enableDtmf, which reset to false
 // when omitted, and geoRegion, which is cleared — send the complete desired state.
-func (r *InboundGatewaysResource) Update(ctx context.Context, gatewayID string, params UpdateInboundGatewayParams, opts ...RequestOption) (*SIPGateway, error) {
-	return doJSONPtr[SIPGateway](ctx, r.client, http.MethodPatch, "/v2/sip/inbound-gateways/"+url.PathEscape(gatewayID), &callOptions{body: params}, opts...)
+func (r *InboundTrunkResource) Update(ctx context.Context, trunkID string, params UpdateInboundTrunkParams, opts ...RequestOption) (*SIPTrunk, error) {
+	return doJSONPtr[SIPTrunk](ctx, r.client, http.MethodPatch, "/v2/sip/inbound-gateways/"+url.PathEscape(trunkID), &callOptions{body: params}, opts...)
 }
 
-func (r *InboundGatewaysResource) Delete(ctx context.Context, gatewayID string, opts ...RequestOption) (*MessageResponse, error) {
-	return doJSONPtr[MessageResponse](ctx, r.client, http.MethodDelete, "/v2/sip/inbound-gateways/"+url.PathEscape(gatewayID), nil, opts...)
+func (r *InboundTrunkResource) Delete(ctx context.Context, trunkID string, opts ...RequestOption) (*MessageResponse, error) {
+	return doJSONPtr[MessageResponse](ctx, r.client, http.MethodDelete, "/v2/sip/inbound-gateways/"+url.PathEscape(trunkID), nil, opts...)
 }
 
-// OutboundGatewaysResource manages outbound SIP gateways (endpoints used to place calls to a SIP host).
-type OutboundGatewaysResource struct{ client *Client }
+// OutboundTrunkResource manages outbound SIP trunks (connections used to place calls to a SIP host).
+type OutboundTrunkResource struct{ client *Client }
 
-func (r *OutboundGatewaysResource) Create(ctx context.Context, params CreateOutboundGatewayParams, opts ...RequestOption) (*SIPGateway, error) {
-	return doJSONPtr[SIPGateway](ctx, r.client, http.MethodPost, "/v2/sip/outbound-gateways", &callOptions{body: params}, opts...)
+func (r *OutboundTrunkResource) Create(ctx context.Context, params CreateOutboundTrunkParams, opts ...RequestOption) (*SIPTrunk, error) {
+	return doJSONPtr[SIPTrunk](ctx, r.client, http.MethodPost, "/v2/sip/outbound-gateways", &callOptions{body: params}, opts...)
 }
 
-func (r *OutboundGatewaysResource) List(ctx context.Context, params SIPGatewayListParams, opts ...RequestOption) (*Page[SIPGateway], error) {
-	return paginate[SIPGateway](ctx, func(ctx context.Context, page, perPage *int) (json.RawMessage, error) {
-		return r.client.API.Get(ctx, "/v2/sip/outbound-gateways", &RawRequest{Query: gatewayListQuery(params, page, perPage)}, opts...)
+func (r *OutboundTrunkResource) List(ctx context.Context, params SIPTrunkListParams, opts ...RequestOption) (*Page[SIPTrunk], error) {
+	return paginate[SIPTrunk](ctx, func(ctx context.Context, page, perPage *int) (json.RawMessage, error) {
+		return r.client.API.Get(ctx, "/v2/sip/outbound-gateways", &RawRequest{Query: trunkListQuery(params, page, perPage)}, opts...)
 	}, params.ListParams, "data", nil)
 }
 
-func (r *OutboundGatewaysResource) ListAutoPaging(ctx context.Context, params SIPGatewayListParams, opts ...RequestOption) iter.Seq2[SIPGateway, error] {
-	return autoPage(ctx, func() (*Page[SIPGateway], error) { return r.List(ctx, params, opts...) })
+func (r *OutboundTrunkResource) ListAutoPaging(ctx context.Context, params SIPTrunkListParams, opts ...RequestOption) iter.Seq2[SIPTrunk, error] {
+	return autoPage(ctx, func() (*Page[SIPTrunk], error) { return r.List(ctx, params, opts...) })
 }
 
-func (r *OutboundGatewaysResource) Get(ctx context.Context, gatewayID string, opts ...RequestOption) (*SIPGateway, error) {
-	return doJSONPtr[SIPGateway](ctx, r.client, http.MethodGet, "/v2/sip/outbound-gateways/"+url.PathEscape(gatewayID), nil, opts...)
+func (r *OutboundTrunkResource) Get(ctx context.Context, trunkID string, opts ...RequestOption) (*SIPTrunk, error) {
+	return doJSONPtr[SIPTrunk](ctx, r.client, http.MethodGet, "/v2/sip/outbound-gateways/"+url.PathEscape(trunkID), nil, opts...)
 }
 
-// Update partially updates an outbound gateway (same reset semantics as the inbound update).
-func (r *OutboundGatewaysResource) Update(ctx context.Context, gatewayID string, params UpdateOutboundGatewayParams, opts ...RequestOption) (*SIPGateway, error) {
-	return doJSONPtr[SIPGateway](ctx, r.client, http.MethodPatch, "/v2/sip/outbound-gateways/"+url.PathEscape(gatewayID), &callOptions{body: params}, opts...)
+// Update partially updates an outbound trunk (same reset semantics as the inbound update).
+func (r *OutboundTrunkResource) Update(ctx context.Context, trunkID string, params UpdateOutboundTrunkParams, opts ...RequestOption) (*SIPTrunk, error) {
+	return doJSONPtr[SIPTrunk](ctx, r.client, http.MethodPatch, "/v2/sip/outbound-gateways/"+url.PathEscape(trunkID), &callOptions{body: params}, opts...)
 }
 
-func (r *OutboundGatewaysResource) Delete(ctx context.Context, gatewayID string, opts ...RequestOption) (*MessageResponse, error) {
-	return doJSONPtr[MessageResponse](ctx, r.client, http.MethodDelete, "/v2/sip/outbound-gateways/"+url.PathEscape(gatewayID), nil, opts...)
+func (r *OutboundTrunkResource) Delete(ctx context.Context, trunkID string, opts ...RequestOption) (*MessageResponse, error) {
+	return doJSONPtr[MessageResponse](ctx, r.client, http.MethodDelete, "/v2/sip/outbound-gateways/"+url.PathEscape(trunkID), nil, opts...)
 }
 
 /* ============================ routing rules =========================== */
@@ -526,8 +526,8 @@ type PhoneNumberInfo struct {
 // PhoneNumberWithGateways is a phone number plus its attached inbound/outbound gateways.
 type PhoneNumberWithGateways struct {
 	PhoneNumber PhoneNumberInfo `json:"phoneNumber"`
-	Inbound     *SIPGateway     `json:"inbound"`
-	Outbound    *SIPGateway     `json:"outbound"`
+	Inbound     *SIPTrunk       `json:"inbound"`
+	Outbound    *SIPTrunk       `json:"outbound"`
 }
 
 // PhoneNumberInboundConfig configures a phone number's inbound gateway.
@@ -890,104 +890,27 @@ func (r *SIPWebhooksResource) Delete(ctx context.Context, webhookID string, opts
 
 /* =============================== trunks =============================== */
 
-// SIPTrunk is a single directional gateway. Direction indicates whether it is inbound or outbound.
-type SIPTrunk struct {
-	SIPGateway
-	Direction SIPDirection `json:"direction,omitempty"`
-}
-
-// SIPTrunksResource is a convenience wrapper over the directional gateways: a
-// trunk is a single inbound or outbound gateway. To route inbound calls to a
-// room, provision numbers via [PhoneNumbersResource] and bind them with
-// SIP.RoutingRules.Create({PhoneNumbers, Type, Rule}).
+// SIPTrunksResource groups the inbound and outbound SIP trunk sub-resources.
+// Each direction is a full CRUD sub-resource: SIP.Trunks.Inbound.* and
+// SIP.Trunks.Outbound.*. To route inbound calls to a room, provision numbers
+// via [PhoneNumbersResource] and bind them with
+// SIP.RoutingRules.Create(CreateRoutingRuleParams{PhoneNumbers, Type, Rule}).
 type SIPTrunksResource struct {
-	inbound  *InboundGatewaysResource
-	outbound *OutboundGatewaysResource
-}
-
-// CreateInbound creates an inbound trunk (an inbound gateway). Name is auto-derived from the numbers when empty.
-func (r *SIPTrunksResource) CreateInbound(ctx context.Context, params CreateInboundGatewayParams, opts ...RequestOption) (*SIPTrunk, error) {
-	if params.Name == "" {
-		n := "sip"
-		if len(params.Numbers) > 0 {
-			n = params.Numbers[0]
-		}
-		params.Name = "Inbound trunk (" + n + ")"
-	}
-	gw, err := r.inbound.Create(ctx, params, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return &SIPTrunk{SIPGateway: *gw, Direction: SIPInbound}, nil
-}
-
-// CreateOutbound creates an outbound trunk (an outbound gateway). Name is auto-derived from the address when empty.
-func (r *SIPTrunksResource) CreateOutbound(ctx context.Context, params CreateOutboundGatewayParams, opts ...RequestOption) (*SIPTrunk, error) {
-	if params.Name == "" {
-		params.Name = "Outbound trunk (" + params.Address + ")"
-	}
-	gw, err := r.outbound.Create(ctx, params, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return &SIPTrunk{SIPGateway: *gw, Direction: SIPOutbound}, nil
-}
-
-// List lists all trunks (inbound + outbound gateways), each tagged with its
-// direction. It drains all pages of both gateway listings (the returned Page is
-// complete — no next page).
-func (r *SIPTrunksResource) List(ctx context.Context, opts ...RequestOption) (*Page[SIPTrunk], error) {
-	var trunks []SIPTrunk
-	drain := func(page *Page[SIPGateway], dir SIPDirection) error {
-		for gw, err := range page.All(ctx) {
-			if err != nil {
-				return err
-			}
-			trunks = append(trunks, SIPTrunk{SIPGateway: gw, Direction: dir})
-		}
-		return nil
-	}
-
-	inbound, err := r.inbound.List(ctx, SIPGatewayListParams{}, opts...)
-	if err != nil {
-		return nil, err
-	}
-	if err := drain(inbound, SIPInbound); err != nil {
-		return nil, err
-	}
-	outbound, err := r.outbound.List(ctx, SIPGatewayListParams{}, opts...)
-	if err != nil {
-		return nil, err
-	}
-	if err := drain(outbound, SIPOutbound); err != nil {
-		return nil, err
-	}
-	return staticPage(trunks), nil
-}
-
-// Delete deletes a trunk. Pass the SIPTrunk from CreateInbound/CreateOutbound
-// (its Direction is used), or a gateway id + an explicit direction.
-func (r *SIPTrunksResource) Delete(ctx context.Context, id string, direction SIPDirection, opts ...RequestOption) (*MessageResponse, error) {
-	switch direction {
-	case SIPInbound:
-		return r.inbound.Delete(ctx, id, opts...)
-	case SIPOutbound:
-		return r.outbound.Delete(ctx, id, opts...)
-	default:
-		return nil, newValidationError(`sip.Trunks.Delete needs a direction — pass videosdk.SIPInbound or videosdk.SIPOutbound`)
-	}
+	// Inbound manages inbound trunks (connections that receive calls for a set of numbers).
+	Inbound *InboundTrunkResource
+	// Outbound manages outbound trunks (connections used to place calls to a SIP host).
+	Outbound *OutboundTrunkResource
 }
 
 /* =============================== facade =============================== */
 
 // SIPResource is the SIP / telephony API.
+//
+// Sub-resources: Trunks (.Inbound / .Outbound), RoutingRules, PhoneNumbers,
+// Calls, Webhooks.
 type SIPResource struct {
-	// Trunks is a convenience wrapper over the directional gateways.
+	// Trunks manages SIP trunks — .Inbound and .Outbound connections to your provider.
 	Trunks *SIPTrunksResource
-	// InboundGateways manages inbound SIP gateways.
-	InboundGateways *InboundGatewaysResource
-	// OutboundGateways manages outbound SIP gateways.
-	OutboundGateways *OutboundGatewaysResource
 	// RoutingRules manages SIP routing rules.
 	RoutingRules *SIPRoutingRulesResource
 	// PhoneNumbers manages provisioned phone numbers.
@@ -999,15 +922,14 @@ type SIPResource struct {
 }
 
 func newSIPResource(c *Client) *SIPResource {
-	inbound := &InboundGatewaysResource{client: c}
-	outbound := &OutboundGatewaysResource{client: c}
 	return &SIPResource{
-		Trunks:           &SIPTrunksResource{inbound: inbound, outbound: outbound},
-		InboundGateways:  inbound,
-		OutboundGateways: outbound,
-		RoutingRules:     &SIPRoutingRulesResource{client: c},
-		PhoneNumbers:     &PhoneNumbersResource{client: c},
-		Calls:            &SIPCallsResource{client: c},
-		Webhooks:         &SIPWebhooksResource{client: c},
+		Trunks: &SIPTrunksResource{
+			Inbound:  &InboundTrunkResource{client: c},
+			Outbound: &OutboundTrunkResource{client: c},
+		},
+		RoutingRules: &SIPRoutingRulesResource{client: c},
+		PhoneNumbers: &PhoneNumbersResource{client: c},
+		Calls:        &SIPCallsResource{client: c},
+		Webhooks:     &SIPWebhooksResource{client: c},
 	}
 }

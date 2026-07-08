@@ -36,7 +36,7 @@ const (
 )
 
 // Client is the VideoSDK server SDK client. Construct it with [NewClient].
-// Credentials fall back to the VIDEOSDK_API_KEY / VIDEOSDK_SECRET_KEY env vars.
+// Credentials fall back to the VIDEOSDK_API_KEY / VIDEOSDK_SECRET env vars.
 //
 // The client mints and attaches the API token for its own requests automatically —
 // you never hand-roll a JWT or set the Authorization header. It is safe for
@@ -77,8 +77,8 @@ type Client struct {
 	SocketIngress *SocketIngressResource
 	// Agents is the AI Agents API — dispatch agents and manage cloud deployments.
 	Agents *AgentsResource
-	// BatchCalls is the batch-calls API — bulk outbound phone campaigns.
-	BatchCalls *BatchCallsResource
+	// BatchCall is the batch-calls API — bulk outbound phone campaigns.
+	BatchCall *BatchCallsResource
 	// Connectors is the telephony connectors API.
 	Connectors *ConnectorsResource
 	// ResourcePool is the resource-pool API — pre-acquire composition units (Enterprise).
@@ -95,7 +95,7 @@ type Client struct {
 
 // NewClient constructs a client from the given options. It requires either a
 // static token (via [WithToken]) or both an API key and secret (via [WithAPIKey]
-// / [WithSecret] or the VIDEOSDK_API_KEY / VIDEOSDK_SECRET_KEY env vars).
+// / [WithSecret] or the VIDEOSDK_API_KEY / VIDEOSDK_SECRET env vars).
 func NewClient(opts ...RequestOption) (*Client, error) {
 	cfg := requestConfig{
 		maxRetries: defaultMaxRetries,
@@ -110,7 +110,7 @@ func NewClient(opts ...RequestOption) (*Client, error) {
 		cfg.apiKey = os.Getenv("VIDEOSDK_API_KEY")
 	}
 	if cfg.secret == "" {
-		cfg.secret = os.Getenv("VIDEOSDK_SECRET_KEY")
+		cfg.secret = os.Getenv("VIDEOSDK_SECRET")
 	}
 	if cfg.baseURL == "" {
 		if b := os.Getenv("VIDEOSDK_API_ENDPOINT"); b != "" {
@@ -126,7 +126,7 @@ func NewClient(opts ...RequestOption) (*Client, error) {
 	if cfg.staticToken == "" && (cfg.apiKey == "" || cfg.secret == "") {
 		return nil, newConfigError(
 			"NewClient requires either a token (WithToken), or both an API key and secret " +
-				"(WithAPIKey/WithSecret, or the VIDEOSDK_API_KEY / VIDEOSDK_SECRET_KEY env vars)")
+				"(WithAPIKey/WithSecret, or the VIDEOSDK_API_KEY / VIDEOSDK_SECRET env vars)")
 	}
 
 	c := &Client{
@@ -152,8 +152,8 @@ func NewClient(opts ...RequestOption) (*Client, error) {
 	c.WHIP = &WhipResource{client: c}
 	c.WHEP = &WhepResource{client: c}
 	c.SocketIngress = &SocketIngressResource{client: c}
-	c.Agents = &AgentsResource{client: c}
-	c.BatchCalls = &BatchCallsResource{client: c}
+	c.Agents = newAgentsResource(c)
+	c.BatchCall = newBatchCallsResource(c)
 	c.Connectors = &ConnectorsResource{client: c}
 	c.ResourcePool = &ResourcePoolResource{client: c}
 	c.Transcodings = &TranscodingsResource{client: c}

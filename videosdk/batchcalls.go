@@ -266,7 +266,7 @@ type ListBatchCallsParams struct {
 	MaxValue *int
 }
 
-// ListBatchCallRecordsParams are the query parameters for [BatchCallsResource.ListRecords].
+// ListBatchCallRecordsParams are the query parameters for [BatchCallRecordsResource.List].
 type ListBatchCallRecordsParams struct {
 	ListParams
 	// Status is a comma-separated set of display labels (e.g. "scheduled,not connected").
@@ -281,7 +281,7 @@ type UpdateBatchCallRecordParams struct {
 	Metadata    map[string]any `json:"metadata,omitempty"`
 }
 
-// ExportBatchCallRecordsParams are the query parameters for [BatchCallsResource.ExportRecords].
+// ExportBatchCallRecordsParams are the query parameters for [BatchCallRecordsResource.Export].
 type ExportBatchCallRecordsParams struct {
 	Status string
 	Search string
@@ -291,8 +291,23 @@ type ExportBatchCallRecordsParams struct {
 //
 // Lifecycle: Upload a recipients file (it is uploaded and parsed in one call),
 // then Create to launch or schedule the campaign. Track and manage it with
-// List/Get/Update/Cancel, and inspect results via ListRecords/Stats/ExportRecords.
-type BatchCallsResource struct{ client *Client }
+// List/Get/Update/Cancel, inspect per-number results via Records, and get a
+// status breakdown with Stats.
+type BatchCallsResource struct {
+	client *Client
+
+	// Records manages a batch's per-number records.
+	Records *BatchCallRecordsResource
+}
+
+// newBatchCallsResource constructs the batch-calls resource and wires its
+// Records sub-resource.
+func newBatchCallsResource(client *Client) *BatchCallsResource {
+	return &BatchCallsResource{
+		client:  client,
+		Records: &BatchCallRecordsResource{client: client},
+	}
+}
 
 // Upload reads the recipients file at params.FilePath (.csv/.xls/.xlsx, max 5 MB),
 // uploads it, starts parsing, and — unless WaitForParse is set to false — waits
@@ -424,8 +439,17 @@ func (r *BatchCallsResource) Cancel(ctx context.Context, batchID string, mode Ba
 	return doJSONPtr[BatchCall](ctx, r.client, http.MethodPost, "/v2/batch-calls/"+url.PathEscape(batchID)+"/cancel", &callOptions{body: body}, opts...)
 }
 
-// ListRecords lists a batch's per-number records (paginated).
-func (r *BatchCallsResource) ListRecords(ctx context.Context, batchID string, params ListBatchCallRecordsParams, opts ...RequestOption) (*Page[BatchCallRecord], error) {
+// Stats returns a status breakdown for a batch.
+func (r *BatchCallsResource) Stats(ctx context.Context, batchID string, opts ...RequestOption) (*BatchCallStats, error) {
+	return doJSONPtr[BatchCallStats](ctx, r.client, http.MethodGet, "/v2/batch-calls/"+url.PathEscape(batchID)+"/stats", nil, opts...)
+}
+
+// BatchCallRecordsResource manages a batch's per-number records — the Records
+// sub-resource of [BatchCallsResource].
+type BatchCallRecordsResource struct{ client *Client }
+
+// List lists a batch's per-number records (paginated).
+func (r *BatchCallRecordsResource) List(ctx context.Context, batchID string, params ListBatchCallRecordsParams, opts ...RequestOption) (*Page[BatchCallRecord], error) {
 	return paginate[BatchCallRecord](ctx, func(ctx context.Context, page, perPage *int) (json.RawMessage, error) {
 		// The records endpoint's search param is named `query`.
 		q := newQB().int("page", page).int("perPage", perPage).
@@ -434,30 +458,25 @@ func (r *BatchCallsResource) ListRecords(ctx context.Context, batchID string, pa
 	}, params.ListParams, "records", nil)
 }
 
-// ListRecordsAutoPaging lists a batch's records, transparently fetching every page.
-func (r *BatchCallsResource) ListRecordsAutoPaging(ctx context.Context, batchID string, params ListBatchCallRecordsParams, opts ...RequestOption) iter.Seq2[BatchCallRecord, error] {
-	return autoPage(ctx, func() (*Page[BatchCallRecord], error) { return r.ListRecords(ctx, batchID, params, opts...) })
+// ListAutoPaging lists a batch's records, transparently fetching every page.
+func (r *BatchCallRecordsResource) ListAutoPaging(ctx context.Context, batchID string, params ListBatchCallRecordsParams, opts ...RequestOption) iter.Seq2[BatchCallRecord, error] {
+	return autoPage(ctx, func() (*Page[BatchCallRecord], error) { return r.List(ctx, batchID, params, opts...) })
 }
 
-// UpdateRecord edits a single pending record before it runs.
-func (r *BatchCallsResource) UpdateRecord(ctx context.Context, batchID, recordID string, params UpdateBatchCallRecordParams, opts ...RequestOption) (*BatchCallRecord, error) {
+// Update edits a single pending record before it runs.
+func (r *BatchCallRecordsResource) Update(ctx context.Context, batchID, recordID string, params UpdateBatchCallRecordParams, opts ...RequestOption) (*BatchCallRecord, error) {
 	path := "/v2/batch-calls/" + url.PathEscape(batchID) + "/records/" + url.PathEscape(recordID)
 	return doJSONPtr[BatchCallRecord](ctx, r.client, http.MethodPut, path, &callOptions{body: params}, opts...)
 }
 
-// DeleteRecords bulk soft-deletes records.
-func (r *BatchCallsResource) DeleteRecords(ctx context.Context, batchID string, recordIDs []string, opts ...RequestOption) (*DeleteRecordsResult, error) {
+// Delete bulk soft-deletes records.
+func (r *BatchCallRecordsResource) Delete(ctx context.Context, batchID string, recordIDs []string, opts ...RequestOption) (*DeleteRecordsResult, error) {
 	body := map[string]any{"recordIds": recordIDs}
 	return doJSONPtr[DeleteRecordsResult](ctx, r.client, http.MethodDelete, "/v2/batch-calls/"+url.PathEscape(batchID)+"/records", &callOptions{body: body}, opts...)
 }
 
-// Stats returns a status breakdown for a batch.
-func (r *BatchCallsResource) Stats(ctx context.Context, batchID string, opts ...RequestOption) (*BatchCallStats, error) {
-	return doJSONPtr[BatchCallStats](ctx, r.client, http.MethodGet, "/v2/batch-calls/"+url.PathEscape(batchID)+"/stats", nil, opts...)
-}
-
-// ExportRecords exports records as CSV (returns the CSV text).
-func (r *BatchCallsResource) ExportRecords(ctx context.Context, batchID string, params ExportBatchCallRecordsParams, opts ...RequestOption) (string, error) {
+// Export exports records as CSV (returns the CSV text).
+func (r *BatchCallRecordsResource) Export(ctx context.Context, batchID string, params ExportBatchCallRecordsParams, opts ...RequestOption) (string, error) {
 	q := newQB().strVal("status", params.Status).strVal("search", params.Search).values()
 	return doText(ctx, r.client, http.MethodGet, "/v2/batch-calls/"+url.PathEscape(batchID)+"/records/export", &callOptions{query: q}, opts...)
 }

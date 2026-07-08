@@ -43,10 +43,10 @@
 //
 // Get your API key and secret from the VideoSDK dashboard
 // (https://app.videosdk.live). Pass them explicitly, or set the
-// VIDEOSDK_API_KEY and VIDEOSDK_SECRET_KEY environment variables and call
+// VIDEOSDK_API_KEY and VIDEOSDK_SECRET environment variables and call
 // [NewClient] with no options:
 //
-//	client, err := videosdk.NewClient() // reads VIDEOSDK_API_KEY / VIDEOSDK_SECRET_KEY
+//	client, err := videosdk.NewClient() // reads VIDEOSDK_API_KEY / VIDEOSDK_SECRET
 //
 // The client mints a short-lived HS256 JWT from your key and secret and attaches
 // it to every request; the token is cached and refreshed automatically. Signing
@@ -96,7 +96,7 @@
 //	client.SocketIngress  socket media ingest
 //	client.SIP            telephony: trunks, gateways, routing rules, numbers, calls
 //	client.Agents         dispatch AI agents and manage cloud deployments
-//	client.BatchCalls     bulk outbound calling campaigns
+//	client.BatchCall      bulk outbound calling campaigns
 //	client.Connectors     telephony provider connectors (Twilio, Plivo, Telnyx)
 //	client.ResourcePool   pre-acquire composition units (Enterprise)
 //

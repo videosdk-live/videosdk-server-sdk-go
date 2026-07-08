@@ -143,7 +143,7 @@ type AgentScaling struct {
 	Max *int
 }
 
-// DeployAgentParams are the options for [AgentsResource.Deploy].
+// DeployAgentParams are the options for [AgentDeploymentResource.Create].
 type DeployAgentParams struct {
 	// Name is the deployment name. Required.
 	Name string
@@ -168,7 +168,7 @@ type DeployAgentParams struct {
 	EnvSecretName string
 }
 
-// DeployedAgent is the result of [AgentsResource.Deploy]: the deployment, plus the
+// DeployedAgent is the result of [AgentDeploymentResource.Create]: the deployment, plus the
 // created version and env secret id.
 type DeployedAgent struct {
 	AgentDeployment
@@ -178,7 +178,7 @@ type DeployedAgent struct {
 	SecretID string `json:"secretId,omitempty"`
 }
 
-// ListDeploymentsParams are the query parameters for [AgentsResource.ListDeployments].
+// ListDeploymentsParams are the query parameters for [AgentDeploymentResource.List].
 type ListDeploymentsParams struct {
 	ListParams
 	AgentID *string
@@ -188,7 +188,7 @@ type ListDeploymentsParams struct {
 	DeploymentID *string
 }
 
-// ListDeploymentLogsParams are the query parameters for [AgentsResource.Logs].
+// ListDeploymentLogsParams are the query parameters for [AgentDeploymentResource.Logs].
 type ListDeploymentLogsParams struct {
 	ListParams
 	AgentID   *string
@@ -234,8 +234,20 @@ func normalizeDeployImage(imageRef string, cfg *DeployImage) DeployImage {
 }
 
 // AgentsResource dispatches deployed agents into rooms (optionally placing an
-// outbound SIP call) and manages cloud agent deployments.
-type AgentsResource struct{ client *Client }
+// outbound SIP call). Manage cloud agent deployments via [AgentsResource.Deployment].
+type AgentsResource struct {
+	client *Client
+	// Deployment manages cloud agent deployments.
+	Deployment *AgentDeploymentResource
+}
+
+// newAgentsResource constructs an AgentsResource and wires its Deployment sub-resource.
+func newAgentsResource(client *Client) *AgentsResource {
+	return &AgentsResource{
+		client:     client,
+		Deployment: &AgentDeploymentResource{client: client},
+	}
+}
 
 // Dispatch dispatches an agent into a room.
 func (r *AgentsResource) Dispatch(ctx context.Context, params DispatchAgentParams, opts ...RequestOption) (*DispatchResult, error) {
@@ -281,8 +293,11 @@ func (r *AgentsResource) InitConfig(ctx context.Context, opts ...RequestOption) 
 	return doDataJSON[AgentInitConfig](ctx, r.client, http.MethodPost, "/v2/agent/init-config", nil, opts...)
 }
 
-// ListDeployments lists cloud agent deployments (paginated).
-func (r *AgentsResource) ListDeployments(ctx context.Context, params ListDeploymentsParams, opts ...RequestOption) (*Page[AgentDeployment], error) {
+// AgentDeploymentResource manages cloud agent deployments — client.Agents.Deployment.
+type AgentDeploymentResource struct{ client *Client }
+
+// List lists cloud agent deployments (paginated).
+func (r *AgentDeploymentResource) List(ctx context.Context, params ListDeploymentsParams, opts ...RequestOption) (*Page[AgentDeployment], error) {
 	return paginate[AgentDeployment](ctx, func(ctx context.Context, page, perPage *int) (json.RawMessage, error) {
 		q := newQB().int("page", page).int("perPage", perPage).
 			str("agentId", params.AgentID).str("name", params.Name).
@@ -291,16 +306,16 @@ func (r *AgentsResource) ListDeployments(ctx context.Context, params ListDeploym
 	}, params.ListParams, "deployments", nil)
 }
 
-// ListDeploymentsAutoPaging lists deployments, transparently fetching every page.
-func (r *AgentsResource) ListDeploymentsAutoPaging(ctx context.Context, params ListDeploymentsParams, opts ...RequestOption) iter.Seq2[AgentDeployment, error] {
-	return autoPage(ctx, func() (*Page[AgentDeployment], error) { return r.ListDeployments(ctx, params, opts...) })
+// ListAutoPaging lists deployments, transparently fetching every page.
+func (r *AgentDeploymentResource) ListAutoPaging(ctx context.Context, params ListDeploymentsParams, opts ...RequestOption) iter.Seq2[AgentDeployment, error] {
+	return autoPage(ctx, func() (*Page[AgentDeployment], error) { return r.List(ctx, params, opts...) })
 }
 
-// GetDeployment fetches a single deployment by id (there is no get-by-id route, so
+// Get fetches a single deployment by id (there is no get-by-id route, so
 // it filters the list). Returns a not-found error when absent.
-func (r *AgentsResource) GetDeployment(ctx context.Context, deploymentID string, opts ...RequestOption) (*AgentDeployment, error) {
+func (r *AgentDeploymentResource) Get(ctx context.Context, deploymentID string, opts ...RequestOption) (*AgentDeployment, error) {
 	one := 1
-	page, err := r.ListDeployments(ctx, ListDeploymentsParams{DeploymentID: &deploymentID, ListParams: ListParams{PerPage: &one}}, opts...)
+	page, err := r.List(ctx, ListDeploymentsParams{DeploymentID: &deploymentID, ListParams: ListParams{PerPage: &one}}, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -316,13 +331,13 @@ func (r *AgentsResource) GetDeployment(ctx context.Context, deploymentID string,
 }
 
 // GetLatestVersion fetches the latest version of a deployment.
-func (r *AgentsResource) GetLatestVersion(ctx context.Context, deploymentID string, opts ...RequestOption) (*AgentDeploymentVersion, error) {
+func (r *AgentDeploymentResource) GetLatestVersion(ctx context.Context, deploymentID string, opts ...RequestOption) (*AgentDeploymentVersion, error) {
 	return doJSONPtr[AgentDeploymentVersion](ctx, r.client, http.MethodGet, "/ai/v1/cloud/deployments/"+url.PathEscape(deploymentID)+"/latest", nil, opts...)
 }
 
 // Logs lists a deployment's console logs (paginated). This is a historical query
 // (default: last 24h), not a live stream.
-func (r *AgentsResource) Logs(ctx context.Context, deploymentID string, params ListDeploymentLogsParams, opts ...RequestOption) (*Page[AgentLogEntry], error) {
+func (r *AgentDeploymentResource) Logs(ctx context.Context, deploymentID string, params ListDeploymentLogsParams, opts ...RequestOption) (*Page[AgentLogEntry], error) {
 	toAPITime := func(t *time.Time) string {
 		if t == nil {
 			return ""
@@ -340,24 +355,24 @@ func (r *AgentsResource) Logs(ctx context.Context, deploymentID string, params L
 }
 
 // LogsAutoPaging lists a deployment's console logs, transparently fetching every page.
-func (r *AgentsResource) LogsAutoPaging(ctx context.Context, deploymentID string, params ListDeploymentLogsParams, opts ...RequestOption) iter.Seq2[AgentLogEntry, error] {
+func (r *AgentDeploymentResource) LogsAutoPaging(ctx context.Context, deploymentID string, params ListDeploymentLogsParams, opts ...RequestOption) iter.Seq2[AgentLogEntry, error] {
 	return autoPage(ctx, func() (*Page[AgentLogEntry], error) { return r.Logs(ctx, deploymentID, params, opts...) })
 }
 
-// DeleteDeployment soft-deletes a deployment.
-func (r *AgentsResource) DeleteDeployment(ctx context.Context, deploymentID string, force bool, opts ...RequestOption) (*MessageResponse, error) {
+// Delete soft-deletes a deployment.
+func (r *AgentDeploymentResource) Delete(ctx context.Context, deploymentID string, force bool, opts ...RequestOption) (*MessageResponse, error) {
 	body := map[string]any{"force": force}
 	return doJSONPtr[MessageResponse](ctx, r.client, http.MethodPost, "/ai/v1/cloud/deployments/"+url.PathEscape(deploymentID)+"/delete", &callOptions{body: body}, opts...)
 }
 
-// Deploy deploys a pre-built agent image. In a single call it creates the
+// Create deploys a pre-built agent image. In a single call it creates the
 // deployment and its (auto-activated) version, plus — when Env is set — a secret
 // holding those environment variables. It returns the deployment enriched with
 // the created Version and SecretID.
 //
 // If a later step fails, an earlier artifact (e.g. the deployment) may already
-// exist — clean up with [AgentsResource.DeleteDeployment].
-func (r *AgentsResource) Deploy(ctx context.Context, params DeployAgentParams, opts ...RequestOption) (*DeployedAgent, error) {
+// exist — clean up with [AgentDeploymentResource.Delete].
+func (r *AgentDeploymentResource) Create(ctx context.Context, params DeployAgentParams, opts ...RequestOption) (*DeployedAgent, error) {
 	image := normalizeDeployImage(params.Image, params.ImageConfig)
 
 	var secretID string
@@ -426,8 +441,8 @@ func (r *AgentsResource) Deploy(ctx context.Context, params DeployAgentParams, o
 
 // SetVersionActive re-points a deployment at a version, or stops it. activate:true
 // rolls onto versionID; activate:false stops the running version. (Not needed
-// after Deploy, which already activates.)
-func (r *AgentsResource) SetVersionActive(ctx context.Context, versionID string, activate, force bool, opts ...RequestOption) (*MessageResponse, error) {
+// after Create, which already activates.)
+func (r *AgentDeploymentResource) SetVersionActive(ctx context.Context, versionID string, activate, force bool, opts ...RequestOption) (*MessageResponse, error) {
 	body := map[string]any{"activate": activate, "force": force}
 	return doJSONPtr[MessageResponse](ctx, r.client, http.MethodPut, "/ai/v1/cloud/versions/"+url.PathEscape(versionID)+"/activate", &callOptions{body: body}, opts...)
 }

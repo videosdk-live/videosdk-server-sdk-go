@@ -46,7 +46,7 @@ func WithAPIKey(apiKey string) RequestOption {
 	return func(c *requestConfig) { c.apiKey = apiKey }
 }
 
-// WithSecret sets the project secret. Falls back to the VIDEOSDK_SECRET_KEY env var.
+// WithSecret sets the project secret. Falls back to the VIDEOSDK_SECRET env var.
 func WithSecret(secret string) RequestOption {
 	return func(c *requestConfig) { c.secret = secret }
 }
