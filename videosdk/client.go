@@ -90,7 +90,7 @@ type Client struct {
 	// Incidents is the incidents API.
 	// Incidents *IncidentsResource
 	// Webhooks verifies inbound webhook signatures.
-	// Webhooks *WebhooksResource
+	Webhooks *WebhooksResource
 }
 
 // NewClient constructs a client from the given options. It requires either a
@@ -159,7 +159,7 @@ func NewClient(opts ...RequestOption) (*Client, error) {
 	c.Transcodings = &TranscodingsResource{client: c}
 	// c.AlertRules = newAlertRulesResource(c)
 	// c.Incidents = &IncidentsResource{client: c}
-	// c.Webhooks = &WebhooksResource{client: c, pinnedKey: cfg.webhookPublicKey}
+	c.Webhooks = &WebhooksResource{client: c, pinnedKey: cfg.webhookPublicKey}
 	return c, nil
 }
 

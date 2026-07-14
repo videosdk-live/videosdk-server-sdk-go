@@ -1,4 +1,4 @@
-// Package videosdk is the Go server SDK for the VideoSDK (zujonow) v2 REST APIs.
+// Package videosdk is the Go server SDK for the VideoSDK v2 REST APIs.
 //
 // A single [Client] exposes every API domain as a nested resource — meeting
 // rooms and sessions, recording and streaming (recordings, HLS, RTMP), media
