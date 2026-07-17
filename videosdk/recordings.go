@@ -226,8 +226,6 @@ type RecordingListParams struct {
 	ListParams
 	RoomID    *string
 	SessionID *string
-	// UserID scopes to a specific user (admin tokens only).
-	UserID *string
 	// Query is an exact/regex match on the room's meeting id.
 	Query *string
 	// WithTranscription includes transcription data in the response.
@@ -240,8 +238,6 @@ type IndividualRecordingListParams struct {
 	RoomID        *string
 	SessionID     *string
 	ParticipantID *string
-	// UserID scopes to a specific user (admin tokens only).
-	UserID *string
 }
 
 // CompositeRecordingListParams are the query parameters for [RecordingCompositeResource.List].
@@ -351,7 +347,7 @@ func listIndividualRecordings(ctx context.Context, c *Client, path string, param
 	return paginate[IndividualRecording](ctx, func(ctx context.Context, page, perPage *int) (json.RawMessage, error) {
 		q := newQB().int("page", page).int("perPage", perPage).
 			str("roomId", params.RoomID).str("sessionId", params.SessionID).
-			str("participantId", params.ParticipantID).str("userId", params.UserID).values()
+			str("participantId", params.ParticipantID).values()
 		return c.API.Get(ctx, path, &RawRequest{Query: q}, opts...)
 	}, params.ListParams, "data", nil)
 }
@@ -510,7 +506,7 @@ func (r *RecordingsResource) List(ctx context.Context, params RecordingListParam
 	return paginate[Recording](ctx, func(ctx context.Context, page, perPage *int) (json.RawMessage, error) {
 		q := newQB().int("page", page).int("perPage", perPage).
 			str("roomId", params.RoomID).str("sessionId", params.SessionID).
-			str("userId", params.UserID).str("query", params.Query).
+			str("query", params.Query).
 			bool("withTranscription", params.WithTranscription).values()
 		return r.client.API.Get(ctx, "/v2/recordings", &RawRequest{Query: q}, opts...)
 	}, params.ListParams, "data", nil)

@@ -76,11 +76,6 @@ type DispatchResult struct {
 	Cloud    any    `json:"cloud,omitempty"`
 }
 
-// AgentInitConfig is the registry configuration a worker uses to initialize.
-type AgentInitConfig struct {
-	RegistryURL string `json:"registryUrl"`
-}
-
 /* ------------------------------ deployments ------------------------------ */
 
 // AgentDeployment is a cloud agent deployment.
@@ -286,11 +281,6 @@ func (r *AgentsResource) send(ctx context.Context, path string, params DispatchA
 		Wait: params.Wait, MeetingID: meetingID, RoomID: roomID,
 	}
 	return doDataJSON[DispatchResult](ctx, r.client, http.MethodPost, path, &callOptions{body: body}, opts...)
-}
-
-// InitConfig fetches the agent registry URL a worker uses to initialize.
-func (r *AgentsResource) InitConfig(ctx context.Context, opts ...RequestOption) (*AgentInitConfig, error) {
-	return doDataJSON[AgentInitConfig](ctx, r.client, http.MethodPost, "/v2/agent/init-config", nil, opts...)
 }
 
 // AgentDeploymentResource manages cloud agent deployments — client.Agents.Deployment.

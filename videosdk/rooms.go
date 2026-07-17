@@ -98,7 +98,6 @@ type Room struct {
 	ID                    string           `json:"id"`
 	RoomID                string           `json:"roomId"`
 	CustomRoomID          *string          `json:"customRoomId,omitempty"`
-	APIKey                string           `json:"apiKey,omitempty"`
 	GeoFence              *string          `json:"geoFence,omitempty"`
 	Disabled              bool             `json:"disabled,omitempty"`
 	Webhook               *RoomWebhook     `json:"webhook,omitempty"`
@@ -126,8 +125,6 @@ type RoomListParams struct {
 	ListParams
 	// Query is an exact match on roomId or customRoomId.
 	Query *string
-	// UserID scopes the listing to a specific user (admin tokens only).
-	UserID *string
 }
 
 // RoomsResource is the rooms (meetings) API.
@@ -159,7 +156,7 @@ func (r *RoomsResource) Create(ctx context.Context, params RoomCreateParams, opt
 func (r *RoomsResource) List(ctx context.Context, params RoomListParams, opts ...RequestOption) (*Page[Room], error) {
 	return paginate[Room](ctx, func(ctx context.Context, page, perPage *int) (json.RawMessage, error) {
 		q := newQB().int("page", page).int("perPage", perPage).
-			str("query", params.Query).str("userId", params.UserID).values()
+			str("query", params.Query).values()
 		return r.client.API.Get(ctx, "/v2/rooms", &RawRequest{Query: q}, opts...)
 	}, params.ListParams, "data", nil)
 }

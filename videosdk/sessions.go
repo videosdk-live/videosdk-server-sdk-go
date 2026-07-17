@@ -54,8 +54,6 @@ type SessionListParams struct {
 	RoomID *string
 	// CustomRoomID filters by custom room id.
 	CustomRoomID *string
-	// UserID scopes to a specific user (admin tokens only).
-	UserID *string
 	// StartDate filters by session start (epoch milliseconds, start of range).
 	StartDate *int64
 	// EndDate filters by session start (epoch milliseconds, end of range).
@@ -103,7 +101,7 @@ func (r *SessionsResource) List(ctx context.Context, params SessionListParams, o
 	return paginate[Session](ctx, func(ctx context.Context, page, perPage *int) (json.RawMessage, error) {
 		q := newQB().int("page", page).int("perPage", perPage).
 			str("query", params.Query).str("roomId", params.RoomID).str("customRoomId", params.CustomRoomID).
-			str("userId", params.UserID).int64("startDate", params.StartDate).int64("endDate", params.EndDate).
+			int64("startDate", params.StartDate).int64("endDate", params.EndDate).
 			strVal("status", derefEnum(params.Status)).values()
 		return r.client.API.Get(ctx, "/v2/sessions", &RawRequest{Query: q}, opts...)
 	}, params.ListParams, "data", nil)

@@ -54,9 +54,7 @@ type RTMPListParams struct {
 	ListParams
 	RoomID    *string
 	SessionID *string
-	// UserID scopes to a specific user (admin tokens only).
-	UserID *string
-	Query  *string
+	Query     *string
 }
 
 // RTMPResource is the RTMP-out API — push a room to RTMP destinations.
@@ -100,7 +98,7 @@ func (r *RTMPResource) List(ctx context.Context, params RTMPListParams, opts ...
 	return paginate[Livestream](ctx, func(ctx context.Context, page, perPage *int) (json.RawMessage, error) {
 		q := newQB().int("page", page).int("perPage", perPage).
 			str("roomId", params.RoomID).str("sessionId", params.SessionID).
-			str("userId", params.UserID).str("query", params.Query).values()
+			str("query", params.Query).values()
 		return r.client.API.Get(ctx, "/v2/livestreams", &RawRequest{Query: q}, opts...)
 	}, params.ListParams, "data", nil)
 }

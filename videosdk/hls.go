@@ -83,9 +83,7 @@ type HLSListParams struct {
 	ListParams
 	RoomID    *string
 	SessionID *string
-	// UserID scopes to a specific user (admin tokens only).
-	UserID *string
-	Query  *string
+	Query     *string
 }
 
 // HLSResource is the HLS API.
@@ -173,7 +171,7 @@ func (r *HLSResource) List(ctx context.Context, params HLSListParams, opts ...Re
 	return paginate[HLSStream](ctx, func(ctx context.Context, page, perPage *int) (json.RawMessage, error) {
 		q := newQB().int("page", page).int("perPage", perPage).
 			str("roomId", params.RoomID).str("sessionId", params.SessionID).
-			str("userId", params.UserID).str("query", params.Query).values()
+			str("query", params.Query).values()
 		return r.client.API.Get(ctx, "/v2/hls", &RawRequest{Query: q}, opts...)
 	}, params.ListParams, "data", nil)
 }
