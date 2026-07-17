@@ -58,6 +58,28 @@ const (
 	AlertOperatorNotEqual    AlertConditionOperator = "!="
 )
 
+// AlertMatchType is how a condition must be met over the evaluation window.
+type AlertMatchType string
+
+const (
+	AlertMatchAtLeastOnce AlertMatchType = "at_least_once"
+	AlertMatchAllTheTime  AlertMatchType = "all_the_time"
+	AlertMatchOnAverage   AlertMatchType = "on_average"
+	AlertMatchInTotal     AlertMatchType = "in_total"
+	AlertMatchLast        AlertMatchType = "last"
+)
+
+// AlertReduceTo collapses each series to a single value before the threshold check.
+type AlertReduceTo string
+
+const (
+	AlertReduceLast AlertReduceTo = "last"
+	AlertReduceSum  AlertReduceTo = "sum"
+	AlertReduceAvg  AlertReduceTo = "avg"
+	AlertReduceMin  AlertReduceTo = "min"
+	AlertReduceMax  AlertReduceTo = "max"
+)
+
 // IncidentStatus is an incident's lifecycle state.
 type IncidentStatus string
 
@@ -82,21 +104,92 @@ type AbsentDataAlert struct {
 	ForSeconds *int `json:"forSeconds,omitempty"`
 }
 
-// AlertRuleConfig is an alert rule's config. It is loosely typed: Query and
-// Condition mirror the API's metric-threshold schema (Query must include a
-// "metric"; Condition must include an "operator" and "threshold") — consult the
-// API docs for the full shape.
+// AlertRuleQuery selects and aggregates a metric to alert on. Metric is required
+// and must be one of the server's supported metric names (e.g.
+// "stat_consumer_video_bitrate").
+type AlertRuleQuery struct {
+	Metric string `json:"metric"`
+	// MetricCategory is the metric's category (e.g. "bitrate", "packet_loss").
+	MetricCategory *string `json:"metricCategory,omitempty"`
+	// TimeAggregation reduces a series over time: latest, sum, avg, min, max, count,
+	// count_distinct, rate, increase, or a percentile p05..p99.
+	TimeAggregation *string `json:"timeAggregation,omitempty"`
+	// SpaceAggregation reduces across series: sum, avg, min, max, count, or p50..p99.
+	SpaceAggregation *string `json:"spaceAggregation,omitempty"`
+	// DataType is the metric's value type: float64, int64, or string.
+	DataType            *string `json:"dataType,omitempty"`
+	StepIntervalSeconds *int    `json:"stepIntervalSeconds,omitempty"`
+	// Filter narrows the query, e.g. {Category: "region", Condition: "in", Value: []string{"us002"}}.
+	Filter  []AlertRuleFilter  `json:"filter,omitempty"`
+	GroupBy []AlertRuleGroupBy `json:"groupBy,omitempty"`
+	Having  []AlertRuleHaving  `json:"having,omitempty"`
+}
+
+// AlertRuleFilter narrows a metric query. Value is a string, number, or array of them.
+type AlertRuleFilter struct {
+	Category string `json:"category"`
+	// Condition is a filter operator: =, !=, >, >=, <, <=, in, nin, contains,
+	// ncontains, regex, nregex, like, nlike, exists, nexists.
+	Condition string `json:"condition"`
+	Value     any    `json:"value"`
+}
+
+// AlertRuleGroupBy groups a metric query by an attribute key.
+type AlertRuleGroupBy struct {
+	Key string `json:"key"`
+	// DataType is the attribute type: string, int64, float64, or bool.
+	DataType *string `json:"dataType,omitempty"`
+	// KeyType is the attribute source: tag, resource, or scope.
+	KeyType *string `json:"keyType,omitempty"`
+}
+
+// AlertRuleHaving filters on an aggregated column (operator is one of = != > >= < <=).
+type AlertRuleHaving struct {
+	ColumnName string  `json:"columnName"`
+	Operator   string  `json:"operator"`
+	Value      float64 `json:"value"`
+}
+
+// AlertRuleCondition compares the query's aggregated value against a threshold.
+// Operator and Threshold are required.
+type AlertRuleCondition struct {
+	Operator  AlertConditionOperator `json:"operator"`
+	Threshold float64                `json:"threshold"`
+	// TimeAggregation / SpaceAggregation override the query's aggregation for the check.
+	TimeAggregation  *string `json:"timeAggregation,omitempty"`
+	SpaceAggregation *string `json:"spaceAggregation,omitempty"`
+	// MinimumSessionGate requires at least this many sessions before the rule can fire.
+	MinimumSessionGate *float64 `json:"minimumSessionGate,omitempty"`
+	Unit               *string  `json:"unit,omitempty"`
+	// MatchType is how the threshold must be met over the window (default at_least_once).
+	MatchType         AlertMatchType `json:"matchType,omitempty"`
+	RequireMinPoints  *bool          `json:"requireMinPoints,omitempty"`
+	RequiredNumPoints *int           `json:"requiredNumPoints,omitempty"`
+	// FrequencySeconds is how often the condition is evaluated (default 60).
+	FrequencySeconds *int `json:"frequencySeconds,omitempty"`
+}
+
+// AlertRuleEvaluation controls how often and over what window the rule runs.
+type AlertRuleEvaluation struct {
+	FrequencySeconds *int `json:"frequencySeconds,omitempty"`
+	WindowSeconds    *int `json:"windowSeconds,omitempty"`
+}
+
+// AlertRuleConfig is an alert rule's config, matching the server's schema: a
+// metric Query and a threshold Condition (both required), plus optional
+// evaluation, absent-data alerting, and a Formula over AdditionalQueries.
 type AlertRuleConfig struct {
 	Labels map[string]string `json:"labels,omitempty"`
-	// Query is required by the API and must include a "metric".
-	Query map[string]any `json:"query"`
-	// Condition is required by the API and must include "operator" and "threshold".
-	Condition         map[string]any   `json:"condition"`
-	Evaluation        map[string]any   `json:"evaluation,omitempty"`
-	AbsentDataAlert   *AbsentDataAlert `json:"absentDataAlert,omitempty"`
-	AdditionalQueries map[string]any   `json:"additionalQueries,omitempty"`
-	Formula           any              `json:"formula,omitempty"`
-	ReduceTo          *string          `json:"reduceTo,omitempty"`
+	// Query selects and aggregates the metric to alert on. Required.
+	Query AlertRuleQuery `json:"query"`
+	// Condition compares the query result against a threshold. Required.
+	Condition       AlertRuleCondition   `json:"condition"`
+	Evaluation      *AlertRuleEvaluation `json:"evaluation,omitempty"`
+	AbsentDataAlert *AbsentDataAlert     `json:"absentDataAlert,omitempty"`
+	// AdditionalQueries are extra named queries (keys "B".."Z") referenced by Formula.
+	AdditionalQueries map[string]AlertRuleQuery `json:"additionalQueries,omitempty"`
+	Formula           *string                   `json:"formula,omitempty"`
+	ReduceTo          *AlertReduceTo            `json:"reduceTo,omitempty"`
 }
 
 // AlertRule is a configured alert rule.
