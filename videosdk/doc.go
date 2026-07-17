@@ -94,11 +94,14 @@
 //	client.WHIP           WHIP publish ingress
 //	client.WHEP           WHEP playback
 //	client.SocketIngress  socket media ingest
-//	client.SIP            telephony: trunks, gateways, routing rules, numbers, calls
+//	client.SIP            telephony: trunks, routing rules, phone numbers, calls
 //	client.Agents         dispatch AI agents and manage cloud deployments
 //	client.BatchCall      bulk outbound calling campaigns
 //	client.Connectors     telephony provider connectors (Twilio, Plivo, Telnyx)
 //	client.ResourcePool   pre-acquire composition units (Enterprise)
+//	client.AlertRules     alert rules, notification channels, and metrics
+//	client.Incidents      incidents raised by alert rules
+//	client.Webhooks       verify inbound webhook signatures
 //
 // # Access tokens
 //

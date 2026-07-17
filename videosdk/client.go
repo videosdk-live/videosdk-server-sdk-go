@@ -86,9 +86,9 @@ type Client struct {
 	// Transcodings is the transcoding API — post-process recordings and HLS into files.
 	Transcodings *TranscodingsResource
 	// AlertRules is the alert-rules API (with Channels and Metrics).
-	// AlertRules *AlertRulesResource
+	AlertRules *AlertRulesResource
 	// Incidents is the incidents API.
-	// Incidents *IncidentsResource
+	Incidents *IncidentsResource
 	// Webhooks verifies inbound webhook signatures.
 	Webhooks *WebhooksResource
 }
@@ -157,8 +157,8 @@ func NewClient(opts ...RequestOption) (*Client, error) {
 	c.Connectors = &ConnectorsResource{client: c}
 	c.ResourcePool = &ResourcePoolResource{client: c}
 	c.Transcodings = &TranscodingsResource{client: c}
-	// c.AlertRules = newAlertRulesResource(c)
-	// c.Incidents = &IncidentsResource{client: c}
+	c.AlertRules = newAlertRulesResource(c)
+	c.Incidents = &IncidentsResource{client: c}
 	c.Webhooks = &WebhooksResource{client: c, pinnedKey: cfg.webhookPublicKey}
 	return c, nil
 }
