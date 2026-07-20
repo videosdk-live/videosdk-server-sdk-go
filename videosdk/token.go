@@ -28,7 +28,7 @@ type GenerateTokenParams struct {
 	SecretKey string
 	// Permissions are permission claims. Defaults to ["allow_join", "allow_mod"].
 	Permissions []string
-	// Roles are role claims. Defaults to ["crawler"], required by the v2 REST APIs for management requests.
+	// Roles are role claims. Defaults to the role required by the v2 REST APIs for management requests.
 	Roles []string
 	// Version is the token version. Defaults to 2, which the v2 REST APIs require.
 	Version *int
@@ -236,8 +236,8 @@ const (
 )
 
 // AccessTokenBuilder fluently builds a VideoSDK access token. By default it builds
-// a participant token (roles ["rtc"], version 2); call [AccessTokenBuilder.ForAPI]
-// for a management token (roles ["crawler"]). Obtain one from [Client.AccessToken].
+// a participant token (for joining a room); call [AccessTokenBuilder.ForAPI]
+// for a server-side management token. Obtain one from [Client.AccessToken].
 type AccessTokenBuilder struct {
 	apiKey        string
 	secret        string
@@ -271,7 +271,7 @@ func (b *AccessTokenBuilder) ForRoom(roomID string) *AccessTokenBuilder {
 	return b
 }
 
-// ForAPI builds a management/API token (roles ["crawler"]) instead of a participant token.
+// ForAPI builds a server-side management/API token instead of a participant token.
 func (b *AccessTokenBuilder) ForAPI() *AccessTokenBuilder {
 	b.roles = []string{"crawler"}
 	return b

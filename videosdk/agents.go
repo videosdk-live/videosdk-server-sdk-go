@@ -349,7 +349,7 @@ func (r *AgentDeploymentResource) LogsAutoPaging(ctx context.Context, deployment
 	return autoPage(ctx, func() (*Page[AgentLogEntry], error) { return r.Logs(ctx, deploymentID, params, opts...) })
 }
 
-// Delete soft-deletes a deployment.
+// Delete deletes a deployment.
 func (r *AgentDeploymentResource) Delete(ctx context.Context, deploymentID string, force bool, opts ...RequestOption) (*MessageResponse, error) {
 	body := map[string]any{"force": force}
 	return doJSONPtr[MessageResponse](ctx, r.client, http.MethodPost, "/ai/v1/cloud/deployments/"+url.PathEscape(deploymentID)+"/delete", &callOptions{body: body}, opts...)

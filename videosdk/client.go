@@ -208,7 +208,7 @@ func (c *Client) VerifyToken(token string) (*TokenClaims, error) {
 	return VerifyToken(token, c.cfg.secret)
 }
 
-// mintAPIToken mints a short-lived API-scoped token (roles ["crawler"]), used to
+// mintAPIToken mints a short-lived API-scoped management token, used to
 // authorize WHIP/WHEP publish/play. A zero ttl defaults to 1h.
 func (c *Client) mintAPIToken(ttl time.Duration) (string, error) {
 	b, err := c.AccessToken()

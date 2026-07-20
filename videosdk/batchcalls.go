@@ -428,7 +428,7 @@ func (r *BatchCallsResource) Update(ctx context.Context, batchID string, params 
 	return doJSONPtr[BatchCall](ctx, r.client, http.MethodPut, "/v2/batch-calls/"+url.PathEscape(batchID), &callOptions{body: params}, opts...)
 }
 
-// Delete soft-deletes a batch and its records.
+// Delete deletes a batch and its records.
 func (r *BatchCallsResource) Delete(ctx context.Context, batchID string, opts ...RequestOption) (*MessageResponse, error) {
 	return doJSONPtr[MessageResponse](ctx, r.client, http.MethodDelete, "/v2/batch-calls/"+url.PathEscape(batchID), nil, opts...)
 }
@@ -469,7 +469,7 @@ func (r *BatchCallRecordsResource) Update(ctx context.Context, batchID, recordID
 	return doJSONPtr[BatchCallRecord](ctx, r.client, http.MethodPut, path, &callOptions{body: params}, opts...)
 }
 
-// Delete bulk soft-deletes records.
+// Delete bulk-deletes records.
 func (r *BatchCallRecordsResource) Delete(ctx context.Context, batchID string, recordIDs []string, opts ...RequestOption) (*DeleteRecordsResult, error) {
 	body := map[string]any{"recordIds": recordIDs}
 	return doJSONPtr[DeleteRecordsResult](ctx, r.client, http.MethodDelete, "/v2/batch-calls/"+url.PathEscape(batchID)+"/records", &callOptions{body: body}, opts...)

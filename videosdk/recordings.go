@@ -523,7 +523,7 @@ func (r *RecordingsResource) Get(ctx context.Context, id string, params Recordin
 	return doJSONPtr[Recording](ctx, r.client, http.MethodGet, "/v2/recordings/"+url.PathEscape(id), &callOptions{query: q}, opts...)
 }
 
-// Delete soft-deletes a room recording.
+// Delete deletes a room recording.
 func (r *RecordingsResource) Delete(ctx context.Context, id string, opts ...RequestOption) (string, error) {
 	return doMessage(ctx, r.client, http.MethodDelete, "/v2/recordings/"+url.PathEscape(id), nil, opts...)
 }

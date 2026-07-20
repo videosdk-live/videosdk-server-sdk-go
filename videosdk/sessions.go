@@ -163,7 +163,7 @@ func (r *SessionsResource) End(ctx context.Context, params SessionEndParams, opt
 		return nil, err
 	}
 
-	// This endpoint returns the transformForUser shape (meetingId/userMeetingId,
+	// This endpoint returns a slightly different shape (meetingId/userMeetingId,
 	// no status/links); normalize it to the Session shape the others use.
 	var rw struct {
 		Session
